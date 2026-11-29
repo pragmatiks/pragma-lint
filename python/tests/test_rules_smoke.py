@@ -99,6 +99,11 @@ SHAPE_RULE_CASES: tuple[ShapeRuleCase, ...] = (
     ("pra-multi-underscore-unpack", "multi_underscore_unpack", frozenset({5, 6})),
     ("pra-optional-tuple-index", "optional_tuple_index", frozenset({5, 6, 7, 8, 9})),
     ("pra-no-test-double-fixture", "no_test_double_fixture", frozenset({6, 7, 10, 14, 18, 22, 27, 33})),
+    (
+        "pra-no-underscore-members",
+        "no_underscore_members",
+        frozenset({4, 5, 6, 7, 10, 11, 15, 22, 23, 27, 28, 29, 30, 32}),
+    ),
 )
 
 
