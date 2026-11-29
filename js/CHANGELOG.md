@@ -1,5 +1,11 @@
 # Changelog
 
+## js-v0.13.0 (2026-11-29)
+
+### Features
+
+- **rules**: add pra-no-underscore-members for principle 13
+
 ## js-v0.12.0 (2026-11-20)
 
 ### Bug Fixes
