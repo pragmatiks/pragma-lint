@@ -1,5 +1,11 @@
 # Changelog
 
+## js-v0.14.0 (2026-11-29)
+
+### Features
+
+- **rules**: make pra-no-underscore-members an error and exempt PrivateAttr, module accessors and foreign attributes (PRA-1061)
+
 ## js-v0.13.0 (2026-11-29)
 
 ### Features
