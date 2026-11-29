@@ -2,10 +2,14 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+from pydantic import BaseModel, PrivateAttr
+
 
 __all__ = ["Stream"]
 _ = len("ignored")
 first, _ = 1, 2
+_current_stream: Any = None
+_default_client = None
 
 
 def handle_error(_request: Any, value: Any, *, _strict: bool = False) -> Any:
@@ -75,3 +79,49 @@ class Color(Enum):
             The red member.
         """
         return cls.RED
+
+
+def current_stream() -> Any:
+    """Return the current stream.
+
+    Returns:
+        The current stream.
+    """
+    return _current_stream
+
+
+def default_client() -> Any:
+    """Return the default client.
+
+    Returns:
+        The default client.
+    """
+    return _default_client
+
+
+def configure_default_client(client: Any) -> None:
+    """Replace the default client.
+
+    Args:
+        client: The new default client.
+    """
+    global _default_client
+    _default_client = client
+
+
+class Reference(BaseModel):
+    """Caches its resolved value in pydantic private attributes."""
+
+    _resolved: Any = PrivateAttr(default=None)
+    _attempts = PrivateAttr(default=0)
+
+    def bind(self, value: Any, request: Any) -> None:
+        """Store the resolved value and a parsed body on the request.
+
+        Args:
+            value: The resolved value to cache.
+            request: The request that receives the parsed body.
+        """
+        self._resolved = value
+        self._attempts = 1
+        request._json = value

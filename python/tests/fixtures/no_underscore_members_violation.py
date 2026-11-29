@@ -27,7 +27,26 @@ class Stream:
         self._jetstream = jetstream
         self._annotated: int = 2
         self.public, self._hidden = jetstream, jetstream
-        other._foreign = jetstream
+        self._other = other
 
     def _jetstream_ready(self) -> bool:
         return True
+
+
+_late: int = 0
+
+
+class Holder:
+    """Shares a name with a module variable that has an accessor."""
+
+    _shared: int = 0
+
+    def __init__(self, value: int) -> None:
+        """Store the value."""
+        self._late = value
+        cls_value = value
+        type(self)._shared = cls_value
+
+
+def late() -> int:
+    return _late
