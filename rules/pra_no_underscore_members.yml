@@ -9,9 +9,6 @@ rules:
                   - pattern: "[..., $NAME, ...] = $VALUE"
                   - pattern: "$NAME: $TYPE = $VALUE"
                   - pattern: "$NAME: $TYPE"
-                  - pattern: $OBJECT.$NAME = $VALUE
-                  - pattern: "..., $OBJECT.$NAME, ... = $VALUE"
-                  - pattern: "$OBJECT.$NAME: $TYPE = $VALUE"
               - metavariable-regex:
                   metavariable: $NAME
                   regex: '^(?!.*[^_]_$)_(?P<STEM>[a-z]\w*)$'
@@ -19,6 +16,53 @@ rules:
               class $CLASS:
                   ...
                   def $STEM(...): ...
+          - pattern-not-inside: |
+              class $CLASS:
+                  ...
+                  $NAME: $DECLARED_TYPE = PrivateAttr(...)
+                  ...
+          - pattern-not-inside: |
+              class $CLASS:
+                  ...
+                  $NAME = PrivateAttr(...)
+                  ...
+          - pattern-not-inside: |
+              $NAME = $INITIAL
+              ...
+              def $STEM(...): ...
+          - pattern-not-inside: |
+              $NAME: $DECLARED_TYPE = $INITIAL
+              ...
+              def $STEM(...): ...
+          - pattern-not-inside: |
+              def $STEM(...): ...
+              ...
+      - patterns:
+          - patterns:
+              - pattern-either:
+                  - pattern: self.$NAME = $VALUE
+                  - pattern: "..., self.$NAME, ... = $VALUE"
+                  - pattern: "self.$NAME: $TYPE = $VALUE"
+                  - pattern: cls.$NAME = $VALUE
+                  - pattern: "..., cls.$NAME, ... = $VALUE"
+                  - pattern: "cls.$NAME: $TYPE = $VALUE"
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: '^(?!.*[^_]_$)_(?P<STEM>[a-z]\w*)$'
+          - pattern-not-inside: |
+              class $CLASS:
+                  ...
+                  def $STEM(...): ...
+          - pattern-not-inside: |
+              class $CLASS:
+                  ...
+                  $NAME: $DECLARED_TYPE = PrivateAttr(...)
+                  ...
+          - pattern-not-inside: |
+              class $CLASS:
+                  ...
+                  $NAME = PrivateAttr(...)
+                  ...
       - patterns:
           - pattern-either:
               - pattern: "def $NAME(...): ..."
@@ -26,8 +70,8 @@ rules:
           - metavariable-regex:
               metavariable: $NAME
               regex: '^(?!.*[^_]_$)_[a-z]\w*$'
-    message: "principle #13 leading underscore with no same-named public property or accessor in the class. Use the plain public name; keep the underscore only on a backing field behind a same-named property."
-    severity: WARNING
+    message: "principle #13 leading underscore with no same-named public property or accessor. Use the plain public name; keep the underscore only on a backing field behind a same-named property or accessor, or on a pydantic PrivateAttr."
+    severity: ERROR
     languages: [python]
     metadata:
-      note: "A field target is allowlisted when its class defines a method named like it without the underscore (a property, setter or accessor). Parameters, dunders, sunders such as Enum's _missing_, self, cls and the throwaway _ are never flagged; a field backing a property inherited from a base class is flagged and needs reviewer judgment."
+      note: "A field target is allowlisted when its class defines a method named like it without the underscore (a property, setter or accessor), or declares it as a pydantic PrivateAttr; a module-level variable is allowlisted when a top-level function is named like it without the underscore, and so is every later rebinding of it. Only self and cls attribute targets are checked: another object's attribute is named by its own class. Parameters, dunders, sunders such as Enum's _missing_, self, cls and the throwaway _ are never flagged. A field backing a property inherited from a base class is flagged: pass the value to the base class, which owns the backing field."

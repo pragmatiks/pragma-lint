@@ -102,7 +102,7 @@ SHAPE_RULE_CASES: tuple[ShapeRuleCase, ...] = (
     (
         "pra-no-underscore-members",
         "no_underscore_members",
-        frozenset({4, 5, 6, 7, 10, 11, 15, 22, 23, 27, 28, 29, 30, 32}),
+        frozenset({4, 5, 6, 7, 10, 11, 15, 22, 23, 27, 28, 29, 30, 32, 42, 46}),
     ),
 )
 
