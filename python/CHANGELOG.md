@@ -8,6 +8,12 @@
 - Added library-only npm package `@pragmatiks/lint`.
 - Added build-time rule vendoring for both package artifacts.
 
+## python-v0.13.0 (2026-11-29)
+
+### Features
+
+- **rules**: add pra-no-underscore-members for principle 13
+
 ## python-v0.12.1 (2026-11-20)
 
 ### Bug Fixes
