@@ -1,0 +1,33 @@
+rules:
+  - id: pra-no-underscore-members
+    pattern-either:
+      - patterns:
+          - patterns:
+              - pattern-either:
+                  - pattern: $NAME = $VALUE
+                  - pattern: "..., $NAME, ... = $VALUE"
+                  - pattern: "[..., $NAME, ...] = $VALUE"
+                  - pattern: "$NAME: $TYPE = $VALUE"
+                  - pattern: "$NAME: $TYPE"
+                  - pattern: $OBJECT.$NAME = $VALUE
+                  - pattern: "..., $OBJECT.$NAME, ... = $VALUE"
+                  - pattern: "$OBJECT.$NAME: $TYPE = $VALUE"
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: '^(?!.*[^_]_$)_(?P<STEM>[a-z]\w*)$'
+          - pattern-not-inside: |
+              class $CLASS:
+                  ...
+                  def $STEM(...): ...
+      - patterns:
+          - pattern-either:
+              - pattern: "def $NAME(...): ..."
+              - pattern: "async def $NAME(...): ..."
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: '^(?!.*[^_]_$)_[a-z]\w*$'
+    message: "principle #13 leading underscore with no same-named public property or accessor in the class. Use the plain public name; keep the underscore only on a backing field behind a same-named property."
+    severity: WARNING
+    languages: [python]
+    metadata:
+      note: "A field target is allowlisted when its class defines a method named like it without the underscore (a property, setter or accessor). Parameters, dunders, sunders such as Enum's _missing_, self, cls and the throwaway _ are never flagged; a field backing a property inherited from a base class is flagged and needs reviewer judgment."
