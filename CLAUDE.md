@@ -2,7 +2,7 @@
 
 The Pragmatiks lint libraries: shared semgrep rules in `rules/`, consumed by the `pragmatiks-lint` Python package (`python/`) and the `@pragmatiks/lint` npm package (`js/`), each versioned and published on its own.
 
-Delivery: pragma-kit `project-instructions.md`. Engineering rules: the `pragma-kit:engineering-principles` skill; load it before planning, writing or reviewing a change. Toolchain, tasks and tests: `docs/development.md`. Package constraints: `docs/packaging.md`. Releases: `docs/releasing.md`.
+Delivery: the `pragma-kit:delivery` skill. Engineering rules: the `pragma-kit:engineering-principles` skill; load it before planning, writing or reviewing a change. Toolchain, tasks and tests: `docs/development.md`. Package constraints: `docs/packaging.md`. Releases: `docs/releasing.md`.
 
 ## Gotchas
 
