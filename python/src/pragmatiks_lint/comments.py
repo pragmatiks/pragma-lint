@@ -14,6 +14,7 @@ run in an environment where ``pragmatiks-lint`` is installed.
 
 from __future__ import annotations
 
+import io
 import re
 import sys
 import tokenize
@@ -89,26 +90,50 @@ def collect_disallowed_comments(file_path: Path) -> list[tokenize.TokenInfo]:
         SyntaxError: The source has an inconsistent dedent (`IndentationError`) or an invalid or unknown
             encoding declaration.
     """  # noqa: DOC502
-    return [comment for comment in load_comments(file_path) if not is_allowed_comment(comment)]
+    return extract_disallowed_comments(file_path.read_bytes(), str(file_path))
 
 
-def load_comments(file_path: Path) -> list[tokenize.TokenInfo]:
-    """Load every comment token from a Python source file.
+def extract_disallowed_comments(source: bytes, source_name: str) -> list[tokenize.TokenInfo]:
+    """Extract every comment in Python source bytes that the no-comments rule rejects.
 
     Args:
-        file_path: Python file to tokenize.
+        source: The raw bytes of a Python source file.
+        source_name: The name that tokenizer errors about the source are reported under, for example the file path.
 
     Returns:
-        The file's comment tokens in source order.
+        The disallowed comment tokens in source order; empty when the source is clean.
 
     Raises:
-        OSError: The file cannot be opened or read.
+        tokenize.TokenError: The source cannot be tokenized, as ``extract_comments`` details.
+        SyntaxError: The source cannot be tokenized, as ``extract_comments`` details.
+    """  # noqa: DOC502
+    return [comment for comment in extract_comments(source, source_name) if not is_allowed_comment(comment)]
+
+
+def extract_comments(source: bytes, source_name: str) -> list[tokenize.TokenInfo]:
+    """Extract every comment token from Python source bytes.
+
+    Note:
+        Errors about an invalid or unknown encoding declaration name the source by ``source_name``, which
+        ``tokenize`` reads from the stream's ``name``; passing ``str()`` of a file's path reproduces the messages
+        of tokenizing that file opened from disk.
+
+    Args:
+        source: The raw bytes of a Python source file, encoding cookie and byte order mark included.
+        source_name: The name that tokenizer errors about the source are reported under, for example the file path.
+
+    Returns:
+        The comment tokens in source order.
+
+    Raises:
         tokenize.TokenError: The source ends inside an unterminated string or bracket, or contains null bytes.
         SyntaxError: The source has an inconsistent dedent (`IndentationError`) or an invalid or unknown
             encoding declaration.
     """  # noqa: DOC502
-    with file_path.open("rb") as source:
-        return [token for token in tokenize.tokenize(source.readline) if token.type == tokenize.COMMENT]
+    stream = io.BytesIO(source)
+    stream.name = source_name
+
+    return [token for token in tokenize.tokenize(stream.readline) if token.type == tokenize.COMMENT]
 
 
 def is_allowed_comment(comment: tokenize.TokenInfo) -> bool:
