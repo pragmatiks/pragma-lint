@@ -8,6 +8,12 @@
 - Added library-only npm package `@pragmatiks/lint`.
 - Added build-time rule vendoring for both package artifacts.
 
+## python-v0.14.1 (2026-12-09)
+
+### Refactor
+
+- **python**: extract pure functions from the comments, sources and runner modules (PRA-987)
+
 ## python-v0.14.0 (2026-11-29)
 
 ### Features
