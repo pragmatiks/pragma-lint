@@ -18,7 +18,8 @@ Use the top-level mise tasks:
 ```bash
 mise run all:install
 mise run python:install
-mise run python:test
+mise run python:test:unit
+mise run python:test:integration
 mise run js:install
 mise run js:test
 mise run test
