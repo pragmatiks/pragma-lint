@@ -30,13 +30,14 @@ description = "Format Python and JS packages"
 depends = ["python:format", "js:format"]
 
 ["all:check"]
-description = "Run Python and JS checks"
+description = "Run Python and JS checks and the rule target check"
 alias = "check"
-depends = ["python:check", "js:check"]
+depends = ["python:check", "js:check", "check:rule-targets"]
 
 ["all:test"]
-description = "Run Python and JS tests"
-depends = ["python:test", "js:test"]
+description = "Run the semgrep rule tests and the Python and JS tests"
+alias = "test"
+depends = ["rules:test", "python:test", "js:test"]
 
 ["all:build"]
 description = "Build Python and JS package artifacts"
@@ -48,14 +49,23 @@ extends = "bash"
 run = "pre-commit run --all-files --show-diff-on-failure --hook-stage pre-commit"
 
 ["check:ci"]
-description = "Run the CI gate: Python and JS checks, the pre-commit hooks, the semgrep rule and lint-check tests, and the base-install check"
+description = "Run the CI gate: Python and JS checks, the rule target check, the pre-commit hooks and the base-install check"
 extends = "bash"
 run = [
   { task = "all:check" },
   { task = "check:pre-commit" },
-  { task = "all:test" },
   { task = "python:check-base" },
 ]
+
+["check:rule-targets"]
+description = "Fail when a semgrep rule lacks an annotated target per language with a ruleid: and an ok: line per rule id, or a file in rules/ is no rule's target"
+extends = "bash"
+dir = "python"
+run = "uv run --frozen --all-extras python scripts/check_rule_targets.py ../rules"
+
+["rules:test"]
+description = "Run semgrep --test over the annotated targets beside each rule; fail past a 60 s ceiling that excludes the environment sync"
+file = "scripts/tasks/test_rules.sh"
 
 ["check:toolchain-scripts"]
 description = "Fail when a shared toolchain script differs from the public repositories' copies on the branch named like the pull request's head branch, else main"

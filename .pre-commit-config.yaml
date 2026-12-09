@@ -7,7 +7,7 @@ repos:
         entry: uv run --frozen --project python python -m pragmatiks_lint.comments
         language: system
         types: [python]
-        exclude: ^python/tests/fixtures/
+        exclude: ^rules/.*\.py$
       - id: check-sources
         name: Reject non-registry dependency sources
         entry: uv run --frozen --project python python -m pragmatiks_lint.sources
