@@ -31,16 +31,12 @@ SEMGREP_MISSING_MESSAGE = "semgrep is not installed; install pragmatiks-lint[che
 def run_check(paths: list[Path], language: Language = "all") -> list[Finding]:
     """Run bundled semgrep rules against paths.
 
-    Test directories (``tests/``, ``test/``, ``testsuite/``) are always scanned. Every ``.semgrepignore`` file is
-    bypassed, and the ignore policy is rebuilt as ``--exclude`` arguments: semgrep's default ignore list without
-    its test entries, plus the entries of the ``.semgrepignore`` in the current working directory, except any
-    entry naming a test directory, a negation (``!``) or a directive (``:include``). Gitignored files stay out
-    through semgrep's git filter.
+    The ignore policy, which ``build_semgrep_command`` describes, takes its entries from the ``.semgrepignore`` in
+    the current working directory.
 
-    Note:
-        ``--x-ignore-semgrepignore-files`` is the only semgrep switch that drops the default ignore list from
-        the command line, and semgrep labels it internal. ``DEFAULT_EXCLUDED_PATTERNS`` mirrors the default
-        list of the ``semgrep`` floor in ``pyproject.toml``; a semgrep upgrade re-checks both.
+    Args:
+        paths: Files or directories to scan, passed to semgrep as written.
+        language: Language mode selecting the scanned file extensions.
 
     Returns:
         Structured semgrep findings.
@@ -48,25 +44,72 @@ def run_check(paths: list[Path], language: Language = "all") -> list[Finding]:
     Raises:
         RuntimeError: If the semgrep executable is not installed (it ships with the ``pragmatiks-lint[check]``
             extra), or if semgrep times out or exits with an infrastructure error.
-    """
+    """  # noqa: DOC502
     with bundled_rules_directory() as rules_directory:
-        command = [
-            "semgrep",
-            "--config",
-            str(rules_directory),
-            "--json",
-            "--quiet",
-            "--x-ignore-semgrepignore-files",
-            *exclude_arguments(read_semgrepignore(Path(".semgrepignore"))),
-            *language_includes(language),
-            *[str(path) for path in paths],
-        ]
-        try:
-            result = subprocess.run(command, capture_output=True, check=False, text=True, timeout=600)
-        except FileNotFoundError as error:
-            raise RuntimeError(SEMGREP_MISSING_MESSAGE) from error
-        except subprocess.TimeoutExpired as error:
-            raise RuntimeError("semgrep timed out after 600 seconds") from error
+        semgrepignore_text = read_semgrepignore(Path(".semgrepignore"))
+        command = build_semgrep_command(rules_directory, semgrepignore_text, language, paths)
+        return run_semgrep(command)
+
+
+def build_semgrep_command(
+    rules_directory: Path, semgrepignore_text: str, language: Language, paths: list[Path]
+) -> list[str]:
+    """Build the semgrep command that scans paths with the rules in a directory.
+
+    Test directories (``tests/``, ``test/``, ``testsuite/``) are always scanned. Every ``.semgrepignore`` file is
+    bypassed, and the ignore policy is rebuilt as ``--exclude`` arguments: semgrep's default ignore list without
+    its test entries, plus the entries of ``semgrepignore_text``, except any entry naming a test directory, a
+    negation (``!``) or a directive (``:include``). Gitignored files stay out through semgrep's git filter.
+
+    Note:
+        ``--x-ignore-semgrepignore-files`` is the only semgrep switch that drops the default ignore list from
+        the command line, and semgrep labels it internal. ``DEFAULT_EXCLUDED_PATTERNS`` mirrors the default
+        list of the ``semgrep`` floor in ``pyproject.toml``; a semgrep upgrade re-checks both.
+
+    Args:
+        rules_directory: Directory holding the semgrep rule files.
+        semgrepignore_text: Text of the consumer's root ``.semgrepignore``; empty when there is none.
+        language: Language mode selecting the scanned file extensions.
+        paths: Files or directories to scan, passed to semgrep as written.
+
+    Returns:
+        The command's arguments, executable first, emitting JSON findings.
+    """
+    return [
+        "semgrep",
+        "--config",
+        str(rules_directory),
+        "--json",
+        "--quiet",
+        "--x-ignore-semgrepignore-files",
+        *exclude_arguments(semgrepignore_text),
+        *language_includes(language),
+        *[str(path) for path in paths],
+    ]
+
+
+def run_semgrep(command: list[str]) -> list[Finding]:
+    """Run a semgrep command that emits JSON and collect its findings.
+
+    Args:
+        command: The semgrep command's arguments, executable first, as ``build_semgrep_command`` builds them.
+
+    Returns:
+        Structured semgrep findings; empty when semgrep's standard output is empty or its JSON has no
+        ``results`` list.
+
+    Raises:
+        RuntimeError: If the executable is not found (it ships with the ``pragmatiks-lint[check]`` extra), if
+            semgrep runs longer than 600 seconds, or if it exits with a status other than 0 (no findings) or 1
+            (findings).
+        json.JSONDecodeError: semgrep's standard output is not valid JSON.
+    """  # noqa: DOC502
+    try:
+        result = subprocess.run(command, capture_output=True, check=False, text=True, timeout=600)
+    except FileNotFoundError as error:
+        raise RuntimeError(SEMGREP_MISSING_MESSAGE) from error
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError("semgrep timed out after 600 seconds") from error
 
     if result.returncode not in {0, 1}:
         raise RuntimeError(result.stderr.strip() or "semgrep failed")

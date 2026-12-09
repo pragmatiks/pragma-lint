@@ -218,9 +218,31 @@ def load_declarations(manifest_path: Path, home_directory: Path) -> list[Declara
         yaml.YAMLError: A ``pnpm-workspace.yaml`` file is not valid YAML.
     """  # noqa: DOC502
     text = manifest_path.read_text(encoding="utf-8")
-    match manifest_path.name:
+    return collect_manifest_declarations(manifest_path.name, text, manifest_path.parent.resolve(), home_directory)
+
+
+def collect_manifest_declarations(
+    manifest_name: str, text: str, manifest_directory: Path, home_directory: Path
+) -> list[Declaration]:
+    """Collect the path and source declarations of one manifest's text, choosing its format by file name.
+
+    Args:
+        manifest_name: File name of the manifest: ``pyproject.toml``, ``package.json`` or ``pnpm-workspace.yaml``.
+        text: The manifest's decoded text.
+        manifest_directory: Absolute directory of the manifest, with symlinks followed, which ``${PROJECT_ROOT}``
+            in a ``pyproject.toml`` expands to.
+        home_directory: Directory a ``~/`` location in a ``package.json`` or ``pnpm-workspace.yaml`` expands to.
+
+    Returns:
+        The declarations the policy checks, in manifest order, with paths as collected.
+
+    Raises:
+        ValueError: The text is not valid TOML or JSON, or the file name is none of the three above.
+        yaml.YAMLError: A ``pnpm-workspace.yaml`` text is not valid YAML.
+    """  # noqa: DOC502
+    match manifest_name:
         case "pyproject.toml":
-            return collect_pyproject_declarations(tomllib.loads(text), manifest_path.parent.resolve())
+            return collect_pyproject_declarations(tomllib.loads(text), manifest_directory)
         case "package.json":
             return collect_package_json_declarations(json.loads(text), home_directory)
         case "pnpm-workspace.yaml":
