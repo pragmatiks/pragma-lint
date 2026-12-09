@@ -18,21 +18,39 @@ run = [
 ]
 
 ["python:check"]
-description = "Check Python code with ruff and mypy"
+description = "Check Python code with ruff and mypy, the test layout and the Pragmatiks lint rules"
 extends = "bash"
 dir = "python"
-depends = ["python:vendor-rules"]
+depends = ["python:vendor-rules", "check:test-files", "python:lint"]
 run = [
   "uv run --all-extras ruff check .",
   "uv run --all-extras mypy",
 ]
 
-["python:test"]
-description = "Run the comment-check, source-check, uv pip-check, rule discovery and pragma lint command tests"
+["check:test-files"]
+description = "Fail when a file under python/tests is not a conftest.py or a test_<module>.py under tests/unit or tests/integration mirroring a source module, or a test file defines a class"
 extends = "bash"
 dir = "python"
-depends = ["python:vendor-rules"]
-run = "uv run --all-extras pytest"
+run = "python3 scripts/check_test_files.py"
+
+["python:lint"]
+description = "Run the bundled Pragmatiks lint rules over the Python source and tests; blocking findings fail"
+extends = "bash"
+dir = "python"
+depends = ["python:vendor-rules", "python:install"]
+run = "uv run --all-extras python -c \"from pragmatiks_lint.cli import app; app()\" check src tests"
+
+["python:test:unit"]
+description = "Run the Python unit tests (pure functions, no I/O) with the redundancy check and a 30 s run ceiling"
+dir = "python"
+depends = ["python:vendor-rules", "python:install"]
+file = "scripts/tasks/test_python_unit.sh"
+
+["python:test:integration"]
+description = "Run the Python integration tests (hooks, semgrep runs and the pragma lint commands against tmp_path files, in-process) with the redundancy check and a 120 s run ceiling"
+dir = "python"
+depends = ["python:vendor-rules", "python:install"]
+file = "scripts/tasks/test_python_integration.sh"
 
 ["python:build"]
 description = "Build wheel and sdist"
