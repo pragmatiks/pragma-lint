@@ -3,6 +3,8 @@ import sonarjs from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
 
+import { pragmatiksUnitTestConfig } from "./src/eslint-config/unit-test/index.ts";
+
 const COMPLEXITY_OPTS = 10;
 const MAX_LINES_PER_FUNCTION_OPTS = {
   max: 50,
@@ -44,6 +46,20 @@ const PREVENT_ABBREVIATIONS_OPTS = {
 
 const LINT_FILES = ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"];
 
+const MOCK_MESSAGE =
+  "Tests use no mocks, stubs or fakes; exercise the real code (docs/testing.md).";
+
+const BANNED_VI_PROPERTIES = [
+  "mock",
+  "doMock",
+  "spyOn",
+  "fn",
+  "stubGlobal",
+  "stubEnv",
+  "useFakeTimers",
+  "setSystemTime",
+];
+
 export default defineConfig([
   {
     files: LINT_FILES,
@@ -68,10 +84,27 @@ export default defineConfig([
       "unicorn/prevent-abbreviations": ["error", PREVENT_ABBREVIATIONS_OPTS],
     },
   },
-  globalIgnores([
-    "dist/**",
-    "node_modules/**",
-    "tests/fixtures/**",
-    "src/semgrep-rules/**",
-  ]),
+  pragmatiksUnitTestConfig(),
+  {
+    name: "pragma-lint/integration-test",
+    files: ["tests/integration/**"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...BANNED_VI_PROPERTIES.map((property) => ({
+          object: "vi",
+          property,
+          message: MOCK_MESSAGE,
+        })),
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "msw", message: MOCK_MESSAGE }],
+          patterns: [{ group: ["msw/*"], message: MOCK_MESSAGE }],
+        },
+      ],
+    },
+  },
+  globalIgnores(["dist/**", "node_modules/**", "src/semgrep-rules/**"]),
 ]);
