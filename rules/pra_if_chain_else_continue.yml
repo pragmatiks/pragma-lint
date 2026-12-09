@@ -11,4 +11,4 @@ rules:
     severity: WARNING
     languages: [python]
     metadata:
-      note: "The pattern matches the last two assigning branches, so a chain of any length is reported once at its final elif."
+      note: "The pattern matches the last two assigning branches, so a chain of any length is reported once, at the first of its last two assigning branches."
