@@ -6,11 +6,14 @@ What each test run covers, how the semgrep rules are tested, and what CI runs.
 
 | Command | Covers |
 |---------|--------|
-| `mise run test` (alias of `mise run all:test`) | `rules:test`, `python:test` and `js:test` |
+| `mise run test` (alias of `mise run all:test`) | `rules:test`, `python:test:unit`, `python:test:integration` and `js:test` |
 | `mise run rules:test` | `semgrep --test --strict` over the annotated targets in `rules/` |
-| `mise run python:test` | pytest over `python/tests/`: the `comments`, `sources` and `uv_pip` hook modules, rule discovery and the `pragma lint` commands |
+| `mise run python:test:unit` | pytest over `python/tests/unit/`: the pure functions of `pragmatiks_lint`, under a 30 s ceiling |
+| `mise run python:test:integration` | pytest over `python/tests/integration/`: the hook modules, semgrep runs and the `pragma lint` commands on files under `tmp_path`, in-process, under a 120 s ceiling |
 | `mise run js:test` | Vitest over `js/tests/`: the ESLint configs and rules |
 | `mise run check:rule-targets` | Every rule has the annotated targets `semgrep --test` needs; part of `mise run check` |
+| `mise run check:test-files` | The Python test layout below; part of `mise run check` |
+| `mise run python:lint` | The bundled Pragmatiks rules over `python/src` and `python/tests`; part of `mise run check` |
 
 ## Rule tests
 
@@ -38,6 +41,36 @@ A rule change edits its targets in the same commit: a new match needs a `ruleid:
 ### Ceiling
 
 `rules:test` (`scripts/tasks/test_rules.sh`) fails when the `semgrep --test` run takes longer than 60 s. It syncs the Python environment first, through `uv run ... semgrep --version`, and starts the timer after, so installing semgrep on a fresh runner does not count.
+
+## Python tests
+
+`python/` carries a unit and an integration test layer under the guardrails of pragma-sdk and the hub: no test doubles, one test file per source module, a redundancy check and a run ceiling per layer. Neither layer needs Docker or any service.
+
+### Layers
+
+- `tests/unit` covers pure functions: rule id parsing, finding severity, semgrep command and output parsing, comment and `uv pip` detection, the dependency declarations of a manifest and their verdicts. Its tests are `small`: filesystem, subprocesses and sleeping fail them, and so does a test over 1 s.
+- `tests/integration` covers the package's I/O on files under `tmp_path`, in-process: the `comments`, `sources` and `uv_pip` hooks, semgrep runs over a tree with a `.semgrepignore` and the bundled rules' `paths:` filters, and the `pragma lint` commands through Typer's `CliRunner`. Its tests are `medium`.
+- The root `python/conftest.py` marks every test under `tests/unit` `small` and every one under `tests/integration` `medium` at collection, and pytest-test-categories enforces the limits in strict mode. A test anywhere else stops the run.
+- The integration layer runs the real semgrep the `check` extra installs; a missing semgrep is reached by running `pragma lint check` with `PATH` pointing nowhere.
+
+### Layout
+
+- One test file per source module: `tests/<layer>/test_<name>.py` tests `src/pragmatiks_lint/<name>.py`. A layer holds only `conftest.py` and such test files, with no `__init__.py`. `mise run check:test-files` (`python/scripts/check_test_files.py`) fails otherwise.
+- Tests are module-level functions with a one-line docstring, no comments, and no `_and_` or `_or_` in their name. Imports sit at module level (ruff `PLC0415`).
+- A test checks a table: one dictionary maps each input to its expected result, and the test asserts that the results of every input equal the table, so one test covers many cases and the redundancy check stays meaningful.
+
+### No test doubles
+
+- ruff `TID251` bans importing `unittest.mock`, `mock`, `pytest_mock`, `pytest.MonkeyPatch`, `freezegun`, `time_machine`, `respx`, `responses`, `pytest_httpx`, `aioresponses` and `asynctest`.
+- The bundled rule `pra-no-test-double-fixture` bans requesting the `monkeypatch` or `mocker` fixtures, through `mise run python:lint`.
+
+### Redundancy
+
+A test that covers nothing new fails its layer. Each layer runs under branch coverage of `pragmatiks_lint` with one coverage context per test, into its own `python/.coverage.<layer>` file; once pytest passes, `python/scripts/check_test_redundancy.py` (a byte-identical copy of pragma-sdk's and the hub's) compares the tests by the arcs their run phase covers. A test is flagged when every arc it covers is still covered by another kept test. Unit and integration tests are judged apart. Work done only in a subprocess, such as semgrep's own scan, records no arc.
+
+### Ceilings
+
+`scripts/tasks/run_test_layer.sh` runs a layer; the unit run fails past 30 s of wall clock and the integration run past 120 s (`--run-ceiling-seconds`, required, enforced by `python/conftest.py`).
 
 ## CI
 

@@ -15,8 +15,9 @@ Use mise tasks (`mise tasks` lists them all):
 | `mise run check:mise-pins` | Fail when a `jdx/mise-action` step's `version:` or `sha256:` differs from `min_version` and its runner's mise binary checksum |
 | `mise run check:toolchain-scripts` | Fail when a shared toolchain script under `scripts/tasks/` or the git hook `scripts/git_hooks/hook.sh` differs from the public repositories' copies (same-named branch, else `main`) |
 | `mise run python:install` | Install Python dependencies |
-| `mise run python:check` | Ruff and mypy |
-| `mise run python:test` | The comment-check, source-check, `uv pip`-check, rule discovery and `pragma lint` command tests |
+| `mise run python:check` | Ruff and mypy, the test layout (`check:test-files`) and the bundled rules over `src` and `tests` (`python:lint`) |
+| `mise run python:test:unit` | The Python unit tests: pure functions, under a 30 s ceiling and the redundancy check |
+| `mise run python:test:integration` | The Python integration tests: the hooks, semgrep runs and the `pragma lint` commands on `tmp_path` files, under a 120 s ceiling and the redundancy check |
 | `mise run python:build` | Build wheel and sdist |
 | `mise run python:check-base` | Prove the wheel's base install has no semgrep, typer or rich and runs every hook module |
 | `mise run js:install` | Install JS dependencies |
@@ -28,7 +29,7 @@ Use mise tasks (`mise tasks` lists them all):
 | `mise run check:rule-targets` | Fail when a rule lacks an annotated target per language with a `ruleid:` and an `ok:` line per rule id, or a file in `rules/` is no rule's target |
 | `mise run rules:test` | `semgrep --test` over the annotated targets beside each rule, under a 60 s ceiling |
 | `mise run all:check` (alias `mise run check`) | Run all checks, `check:rule-targets` included |
-| `mise run all:test` (alias `mise run test`) | Run `rules:test`, `python:test` and `js:test` |
+| `mise run all:test` (alias `mise run test`) | Run `rules:test`, `python:test:unit`, `python:test:integration` and `js:test` |
 
 ## Testing
 
