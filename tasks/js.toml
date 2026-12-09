@@ -15,18 +15,30 @@ dir = "js"
 run = "pnpm format"
 
 ["js:check"]
-description = "Lint and type check"
+description = "Lint and type check, and check the test layout"
 extends = "bash"
 dir = "js"
-depends = ["js:vendor-rules"]
+depends = ["js:vendor-rules", "check:js-test-files"]
 run = "pnpm check"
 
-["js:test"]
-description = "Run JS tests"
+["check:js-test-files"]
+description = "Fail when a file under js/tests is not a <name>.test.ts in unit or integration mirroring js/src/<name>.ts"
+extends = "bash"
+run = "python3 scripts/tasks/check_js_test_files.py"
+
+["js:test:unit"]
+description = "Run the JS unit tests: in memory, 1 s per test, 30 s per run, redundancy checked"
 extends = "bash"
 dir = "js"
 depends = ["js:vendor-rules"]
-run = "pnpm test"
+run = "pnpm test:unit"
+
+["js:test:integration"]
+description = "Run the JS integration tests: files on disk, 120 s per run, redundancy checked"
+extends = "bash"
+dir = "js"
+depends = ["js:vendor-rules"]
+run = "pnpm test:integration"
 
 ["js:build"]
 description = "Build distribution"

@@ -37,7 +37,7 @@ depends = ["python:check", "js:check", "check:rule-targets"]
 ["all:test"]
 description = "Run the semgrep rule tests, the Python unit and integration tests and the JS tests"
 alias = "test"
-depends = ["rules:test", "python:test:unit", "python:test:integration", "js:test"]
+depends = ["rules:test", "python:test:unit", "python:test:integration", "js:test:unit", "js:test:integration"]
 
 ["all:build"]
 description = "Build Python and JS package artifacts"
