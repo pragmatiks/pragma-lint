@@ -57,16 +57,13 @@ lines-after-imports = 2
 known-first-party = ["pragmatiks_lint"]
 required-imports = ["from __future__ import annotations"]
 
-[tool.ruff.lint.per-file-ignores]
-"tests/fixtures/*.py" = ["D100", "D103", "I002"]
-
 [tool.ruff.format]
 preview = true
 
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src/pragmatiks_lint", "tests"]
+files = ["src/pragmatiks_lint", "tests", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

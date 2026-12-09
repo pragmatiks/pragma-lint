@@ -23,10 +23,10 @@ def test_cli_app_exposes_check_and_rules() -> None:
 def test_cli_invokes_check_and_rules_list() -> None:
     """Verify CLI commands route to the library runner and rule discovery."""
     runner = CliRunner()
-    fixture_path = Path(__file__).parent / "fixtures" / "srp_violation.py"
-    findings = run_check([fixture_path])
+    target_path = Path(__file__).parents[2] / "rules" / "pra_srp_and_or_name.py"
+    findings = run_check([target_path])
 
-    check_result = runner.invoke(app, ["check", str(fixture_path)])
+    check_result = runner.invoke(app, ["check", str(target_path)])
 
     assert check_result.exit_code == (1 if any(finding.is_blocker for finding in findings) else 0)
     assert "pra-srp-and-or-name" in check_result.stdout
@@ -58,7 +58,7 @@ def test_run_check_names_the_check_extra_without_semgrep(tmp_path: Path, monkeyp
 
 def test_run_check_scans_tests_directories(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Verify run_check scans test directories a ``.semgrepignore`` lists and honors its other entries."""
-    source = (Path(__file__).parent / "fixtures" / "srp_violation.py").read_text()
+    source = (Path(__file__).parents[2] / "rules" / "pra_srp_and_or_name.py").read_text()
     for directory in ("tests", "test", "generated", "src", "build", "node_modules", ".venv"):
         (tmp_path / directory).mkdir()
         (tmp_path / directory / "srp_violation.py").write_text(source)
