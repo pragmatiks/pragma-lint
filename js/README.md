@@ -111,7 +111,7 @@ Every config object you add after the result must set `files`, for example `file
 
 - **Not `--cache`-safe across stylesheet edits.** Class checks depend on the stylesheet, which ESLint's cache does not track.
 - **Restart after editing a stylesheet.** The design system loads when the config is built, so persistent ESLint processes and editor servers keep the old theme until restarted.
-- **Tailwind bumps.** Rerun the class-token corpus (`tests/next-class-tokens.test.ts`, AC-1) at the new version before widening the `~4.3.3` peer range. The config uses Tailwind's `__unstable__loadDesignSystem`; a load canary and the version check fail fast when it changes shape.
+- **Tailwind bumps.** Run `mise run js:test:integration` at the new version before widening the `~4.3.3` peer range: `tests/integration/eslint-config/next/frontend/design-system.test.ts` loads the real design system and `tests/integration/eslint-config/next/index.test.ts` lints class strings through it. The unit rule tests build their design system by hand, so a Tailwind change cannot fail them. The config uses Tailwind's `__unstable__loadDesignSystem`; a load canary and the version check fail fast when it changes shape.
 
 ### Focus patterns
 
@@ -181,7 +181,7 @@ Fix these by rewriting the code:
 
 ## Development
 
-| Command                                                        | Purpose                                                                                                                                                                                        |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mise run js:check` / `mise run js:test` / `mise run js:build` | Lint and type check / tests (Node `>=22.15` for `module.registerHooks`; `mise.toml` pins Node 26) / build                                                                                      |
-| `mise run js:pack`                                             | Install, build and `npm pack` the committed HEAD as CI publishes it, with the mise-locked node, pnpm and npm, in a throwaway worktree, printing all three versions; the tarball lands in `js/` |
+| Command                                                                                              | Purpose                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise run js:check` / `mise run js:test:unit` / `mise run js:test:integration` / `mise run js:build` | Lint, type check and test layout / unit tests / integration tests (Node `>=22.15` for `module.registerHooks`; `mise.toml` pins Node 26) / build                                                |
+| `mise run js:pack`                                                                                   | Install, build and `npm pack` the committed HEAD as CI publishes it, with the mise-locked node, pnpm and npm, in a throwaway worktree, printing all three versions; the tarball lands in `js/` |
