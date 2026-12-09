@@ -8,6 +8,16 @@
 - Added library-only npm package `@pragmatiks/lint`.
 - Added build-time rule vendoring for both package artifacts.
 
+## python-v0.14.2 (2026-12-09)
+
+### Bug Fixes
+
+- **python**: print CLI errors without Rich markup (PRA-987)
+- **python**: keep uv pip line numbers right across form feeds (PRA-987)
+- **python**: list no rules from rule YAML that is not a mapping (PRA-987)
+- **python**: report unreadable files in the comments hook (PRA-987)
+- **python**: raise RuntimeError for unreadable semgrep output (PRA-987)
+
 ## python-v0.14.1 (2026-12-09)
 
 ### Refactor
