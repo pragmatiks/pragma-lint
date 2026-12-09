@@ -21,7 +21,8 @@ mise run python:install
 mise run python:test:unit
 mise run python:test:integration
 mise run js:install
-mise run js:test
+mise run js:test:unit
+mise run js:test:integration
 mise run test
 mise run all:check
 mise run all:build

@@ -21,15 +21,17 @@ Use mise tasks (`mise tasks` lists them all):
 | `mise run python:build` | Build wheel and sdist |
 | `mise run python:check-base` | Prove the wheel's base install has no semgrep, typer or rich and runs every hook module |
 | `mise run js:install` | Install JS dependencies |
-| `mise run js:check` | ESLint and TypeScript |
-| `mise run js:test` | Vitest integration tests (Node >=22.15) |
+| `mise run js:check` | ESLint, TypeScript and `check:js-test-files` |
+| `mise run js:test:unit` | Vitest unit tests: in memory, 1 s per test, 30 s per run |
+| `mise run js:test:integration` | Vitest integration tests: files on disk, 120 s per run (Node >=22.15) |
+| `mise run check:js-test-files` | Fail when a file under `js/tests` does not mirror a `js/src` module |
 | `mise run js:build` | Build npm dist |
 | `mise run js:pack` | Pack the committed HEAD as an npm tarball with the CI publish toolchain (commit first) |
 | `mise run all:install` | Install Python and JS dependencies and the pre-commit hook |
 | `mise run check:rule-targets` | Fail when a rule lacks an annotated target per language with a `ruleid:` and an `ok:` line per rule id, or a file in `rules/` is no rule's target |
 | `mise run rules:test` | `semgrep --test` over the annotated targets beside each rule, under a 60 s ceiling |
 | `mise run all:check` (alias `mise run check`) | Run all checks, `check:rule-targets` included |
-| `mise run all:test` (alias `mise run test`) | Run `rules:test`, `python:test:unit`, `python:test:integration` and `js:test` |
+| `mise run all:test` (alias `mise run test`) | Run `rules:test`, `python:test:unit`, `python:test:integration`, `js:test:unit` and `js:test:integration` |
 
 ## Testing
 

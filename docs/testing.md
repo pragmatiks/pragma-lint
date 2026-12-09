@@ -6,11 +6,12 @@ What each test run covers, how the semgrep rules are tested, and what CI runs.
 
 | Command | Covers |
 |---------|--------|
-| `mise run test` (alias of `mise run all:test`) | `rules:test`, `python:test:unit`, `python:test:integration` and `js:test` |
+| `mise run test` (alias of `mise run all:test`) | `rules:test`, `python:test:unit`, `python:test:integration`, `js:test:unit` and `js:test:integration` |
 | `mise run rules:test` | `semgrep --test --strict` over the annotated targets in `rules/` |
 | `mise run python:test:unit` | pytest over `python/tests/unit/`: the pure functions of `pragmatiks_lint`, under a 30 s ceiling |
 | `mise run python:test:integration` | pytest over `python/tests/integration/`: the hook modules, semgrep runs and the `pragma lint` commands on files under `tmp_path`, in-process, under a 120 s ceiling |
-| `mise run js:test` | Vitest over `js/tests/`: the ESLint configs and rules |
+| `mise run js:test:unit` | Vitest over `js/tests/unit/`: the ESLint configs and rules, in memory |
+| `mise run js:test:integration` | Vitest over `js/tests/integration/`: ESLint, the configs and Tailwind over files on disk |
 | `mise run check:rule-targets` | Every rule has the annotated targets `semgrep --test` needs; part of `mise run check` |
 | `mise run check:test-files` | The Python test layout below; part of `mise run check` |
 | `mise run python:lint` | The bundled Pragmatiks rules over `python/src` and `python/tests`; part of `mise run check` |
@@ -71,6 +72,49 @@ A test that covers nothing new fails its layer. Each layer runs under branch cov
 ### Ceilings
 
 `scripts/tasks/run_test_layer.sh` runs a layer; the unit run fails past 30 s of wall clock and the integration run past 120 s (`--run-ceiling-seconds`, required, enforced by `python/conftest.py`).
+
+## JavaScript tests
+
+Vitest runs `js/tests/` as two layers, each in a run of its own:
+
+| Command | Runs | Ceilings |
+|---------|------|----------|
+| `mise run js:test:unit` (`pnpm test:unit`) | `js/tests/unit/` | 1 s per test and per hook, 30 s per run |
+| `mise run js:test:integration` (`pnpm test:integration`) | `js/tests/integration/` | 60 s per test and per hook, 120 s per run |
+
+`js/vitest.config.mts` picks the layer from `vitest run --mode unit|integration`. A bare `vitest run` fails, so one run never judges both layers together. The integration layer needs Node `>=22.15` for `module.registerHooks`.
+
+### Layers
+
+- **Unit**: in memory. A rule runs through `RuleTester` or `Linter` on source strings; a Next frontend rule gets its Tailwind design system as a `DesignSystemView` the test builds. A config is checked by linting strings through `Linter`. No disk, network or process I/O.
+- **Integration**: anything that reads or writes files or loads a real dependency graph: `ESLint` over files in a temporary directory, `pragmatiksConfig` (it looks for the vendored semgrep rules on disk), `loadDesignSystem` over a temporary project with the real Tailwind, and `pragmatiksNextConfig` composed with the `eslint-config-next` presets.
+
+### Layout
+
+`js/tests/<unit|integration>/<path>/<name>.test.ts` tests `js/src/<path>/<name>.ts`. Nothing else sits under `js/tests/`: no shared helpers and no fixture files. A test builds its fixtures inline; an integration test writes them into a temporary directory and removes it in `afterAll`. `check:js-test-files` (`scripts/tasks/check_js_test_files.py`, part of `js:check`) fails on any file under `js/tests/`, hidden files aside, that breaks this layout or names a source module that does not exist.
+
+### No mocks
+
+Tests exercise the real code:
+
+- `js/tests/unit/**` is linted with `pragmatiksUnitTestConfig`, as consumers lint theirs: it bans the `vi` mock, stub and fake-timer helpers, msw, the Node I/O modules (static imports, `require()` and `import()`) and the network globals.
+- `js/vitest.unit.setup.ts` replaces `fetch`, `XMLHttpRequest`, `WebSocket` and `EventSource` with functions that throw.
+- `js/tests/integration/**` gets the `vi` and msw bans only.
+
+An integration test that needs a module to resolve differently registers a `module.registerHooks` resolve hook and deregisters it in `afterAll` or `finally`. The `next` entry test uses two: one resolves `next/dist/compiled/babel/eslint-parser`, which `eslint-config-next` loads from the `next` package that `js/` does not install, to the typescript-eslint parser; the other makes `@tailwindcss/node` unresolvable to prove that importing the entry does not load it.
+
+### Redundancy
+
+`js/vitest.setup.ts` records, for each test, the istanbul statements and branch outcomes of `js/src` it covers. It resets the counters in `beforeEach`, so work done in `beforeAll` counts for no test. `js/vitest-redundancy-reporter.ts` then fails the run when a test covers nothing the run's other tests do not, and names it. Each layer is judged on its own run.
+
+Resolve a flagged test, never suppress it:
+
+- Cases that share an entry point and differ only in input fold into one table test: one `it` maps an array of rows through the code and compares all outcomes with one `toEqual`, so a failure shows every row.
+- A test that runs no `js/src` code, such as one that lists a module's exports, always fails; delete it.
+
+### Ceilings
+
+`js/vitest-run-ceiling-reporter.ts` fails a run that takes longer than its layer's ceiling, passed as the `ceilingMilliseconds` reporter option.
 
 ## CI
 
