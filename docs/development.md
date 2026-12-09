@@ -16,7 +16,7 @@ Use mise tasks (`mise tasks` lists them all):
 | `mise run check:toolchain-scripts` | Fail when a shared toolchain script under `scripts/tasks/` or the git hook `scripts/git_hooks/hook.sh` differs from the public repositories' copies (same-named branch, else `main`) |
 | `mise run python:install` | Install Python dependencies |
 | `mise run python:check` | Ruff and mypy |
-| `mise run python:test` | Python rule smoke tests and the comment-check, source-check, `uv pip`-check and `pragma lint` command tests |
+| `mise run python:test` | The comment-check, source-check, `uv pip`-check, rule discovery and `pragma lint` command tests |
 | `mise run python:build` | Build wheel and sdist |
 | `mise run python:check-base` | Prove the wheel's base install has no semgrep, typer or rich and runs every hook module |
 | `mise run js:install` | Install JS dependencies |
@@ -25,11 +25,14 @@ Use mise tasks (`mise tasks` lists them all):
 | `mise run js:build` | Build npm dist |
 | `mise run js:pack` | Pack the committed HEAD as an npm tarball with the CI publish toolchain (commit first) |
 | `mise run all:install` | Install Python and JS dependencies and the pre-commit hook |
-| `mise run all:check` (alias `mise run check`) | Run all checks |
+| `mise run check:rule-targets` | Fail when a rule lacks an annotated target per language with a `ruleid:` and an `ok:` line per rule id, or a file in `rules/` is no rule's target |
+| `mise run rules:test` | `semgrep --test` over the annotated targets beside each rule, under a 60 s ceiling |
+| `mise run all:check` (alias `mise run check`) | Run all checks, `check:rule-targets` included |
+| `mise run all:test` (alias `mise run test`) | Run `rules:test`, `python:test` and `js:test` |
 
 ## Testing
 
-Run `mise run python:test` for Python semgrep smoke coverage and the `pragmatiks_lint.comments`, `pragmatiks_lint.sources` and `pragmatiks_lint.uv_pip` check tests and the `pragma lint` command tests, and `mise run js:test` for eslint config integration coverage.
+`mise run test` runs every test. What each run covers, how the semgrep rules are tested through annotated targets, and what CI runs: `docs/testing.md`.
 
 ## Maintenance
 

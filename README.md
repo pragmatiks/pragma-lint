@@ -21,13 +21,14 @@ mise run python:install
 mise run python:test
 mise run js:install
 mise run js:test
+mise run test
 mise run all:check
 mise run all:build
 ```
 
 `mise run all:install` installs both packages' dependencies and the repository's pre-commit hook.
 
-`rules/*.yml` is the source of truth. Build tasks vendor those files into each package artifact and the vendored copies are ignored by git.
+`rules/*.yml` is the source of truth. Each rule's annotated test targets (`rules/<rule>.py`, `.js`, `.ts`) sit beside it and never ship: build tasks vendor only the `*.yml` files into each package artifact, and the vendored copies are ignored by git.
 
 ## Rejected rule candidates
 
