@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 from pragmatiks_lint._rules import bundled_rules_directory
 from pragmatiks_lint.findings import Finding
@@ -43,7 +43,8 @@ def run_check(paths: list[Path], language: Language = "all") -> list[Finding]:
 
     Raises:
         RuntimeError: If the semgrep executable is not installed (it ships with the ``pragmatiks-lint[check]``
-            extra), or if semgrep times out or exits with an infrastructure error.
+            extra), or if semgrep times out, exits with an infrastructure error or prints output that is not a
+            JSON object.
     """  # noqa: DOC502
     with bundled_rules_directory() as rules_directory:
         semgrepignore_text = read_semgrepignore(Path(".semgrepignore"))
@@ -95,14 +96,12 @@ def run_semgrep(command: list[str]) -> list[Finding]:
         command: The semgrep command's arguments, executable first, as ``build_semgrep_command`` builds them.
 
     Returns:
-        Structured semgrep findings; empty when semgrep's standard output is empty or its JSON has no
-        ``results`` list.
+        Structured semgrep findings, as ``parse_semgrep_output`` reads them from semgrep's standard output.
 
     Raises:
         RuntimeError: If the executable is not found (it ships with the ``pragmatiks-lint[check]`` extra), if
-            semgrep runs longer than 600 seconds, or if it exits with a status other than 0 (no findings) or 1
-            (findings).
-        json.JSONDecodeError: semgrep's standard output is not valid JSON.
+            semgrep runs longer than 600 seconds, if it exits with a status other than 0 (no findings) or 1
+            (findings), or if its standard output is not a JSON object.
     """  # noqa: DOC502
     try:
         result = subprocess.run(command, capture_output=True, check=False, text=True, timeout=600)
@@ -114,7 +113,30 @@ def run_semgrep(command: list[str]) -> list[Finding]:
     if result.returncode not in {0, 1}:
         raise RuntimeError(result.stderr.strip() or "semgrep failed")
 
-    payload = cast(dict[str, Any], json.loads(result.stdout or '{"results": []}'))
+    return parse_semgrep_output(result.stdout)
+
+
+def parse_semgrep_output(output: str) -> list[Finding]:
+    """Parse the findings out of semgrep's JSON standard output.
+
+    Args:
+        output: semgrep's standard output from a ``--json`` run.
+
+    Returns:
+        One finding per object in the payload's ``results`` list; empty when the output is empty or the payload
+        has no ``results`` list.
+
+    Raises:
+        RuntimeError: If the output is not JSON, whitespace alone included, or its JSON is not an object.
+    """
+    try:
+        payload = json.loads(output or '{"results": []}')
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"semgrep printed output that is not JSON: {error}") from error
+
+    if not isinstance(payload, dict):
+        raise RuntimeError("semgrep printed JSON that is not an object")
+
     findings = payload.get("results", [])
     if not isinstance(findings, list):
         return []
