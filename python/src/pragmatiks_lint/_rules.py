@@ -6,7 +6,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from importlib import resources
 from pathlib import Path
-from typing import Any, cast
 
 import yaml
 
@@ -33,8 +32,8 @@ def list_rules() -> list[str]:
 
 def parse_rule_ids(rule_text: str) -> list[str]:
     """Return semgrep rule identifiers parsed from YAML text."""
-    payload = cast(dict[str, Any] | None, yaml.safe_load(rule_text))
-    if not payload:
+    payload = yaml.safe_load(rule_text)
+    if not isinstance(payload, dict):
         return []
 
     rules = payload.get("rules", [])
