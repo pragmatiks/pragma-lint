@@ -141,9 +141,10 @@ def find_uv_pip(text: str) -> list[tuple[int, str]]:
         text: The file's content.
 
     Returns:
-        The one-based line number where each finding starts and that line stripped, in file order.
+        The one-based line number where each finding starts and that line stripped, in file order. Only
+        a newline character ends a line, so a form feed or another Unicode line break keeps the numbering.
     """
-    lines = text.splitlines()
+    lines = text.split("\n")
     findings = []
     for match in UV_PIP_PATTERN.finditer(text):
         line_index = text.count("\n", 0, match.start())
