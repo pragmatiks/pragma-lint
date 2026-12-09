@@ -55,7 +55,7 @@ def check(paths: PathsArgument, language: LanguageOption = "all") -> None:
     try:
         findings = run_check(paths, language=language)
     except RuntimeError as error:
-        console.print(f"[red]{error}[/red]")
+        console.print(str(error), style="red", markup=False)
         raise typer.Exit(1) from error
 
     if not findings:
