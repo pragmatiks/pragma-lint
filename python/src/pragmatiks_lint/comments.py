@@ -5,9 +5,10 @@ Every comment is disallowed, trailing comments included, except a shebang on lin
 tool directive: ``# noqa``, ``# ruff: noqa``, ``# type: ignore``, ``# ty: ignore`` (each with optional
 codes) and ``# fmt: off|on|skip``. A directive followed by prose is disallowed; the justification belongs
 in the owning docstring. Each disallowed comment prints as ``path:line: comment``. A file that cannot be
-tokenized (unterminated string or bracket, inconsistent dedent, invalid encoding) prints as
-``path: cannot tokenize: reason`` and counts as a failure; the remaining files are still scanned. Any
-printed line is followed by the policy footer and exit status 1; a clean run prints nothing and exits 0.
+read (missing, unreadable) prints as ``path: cannot read: reason``, and one that cannot be tokenized
+(unterminated string or bracket, inconsistent dedent, invalid encoding) as ``path: cannot tokenize: reason``;
+either counts as a failure, and the remaining files are still scanned. Any printed line is followed by the
+policy footer and exit status 1; a clean run prints nothing and exits 0.
 Running the module imports the ``pragmatiks_lint`` package and its runtime dependencies, so the hook must
 run in an environment where ``pragmatiks-lint`` is installed.
 """
@@ -42,10 +43,10 @@ POLICY_FOOTER = (
 
 
 def main(file_paths: list[str]) -> int:
-    """Report every disallowed comment and every untokenizable file among the given Python files.
+    """Report every disallowed comment and every unreadable or untokenizable file among the given Python files.
 
-    Prints one line per disallowed comment and per untokenizable file, followed by the policy footer when
-    anything was reported; prints nothing when every file is clean.
+    Prints one line per disallowed comment and per unreadable or untokenizable file, followed by the policy
+    footer when anything was reported; prints nothing when every file is clean.
 
     Args:
         file_paths: Paths of the Python files to scan.
@@ -64,11 +65,14 @@ def collect_report_lines(file_path: str) -> list[str]:
         file_path: Path of the Python file to scan.
 
     Returns:
-        One ``path:line: comment`` line per disallowed comment, or a single ``path: cannot tokenize: reason``
-        line when the file cannot be tokenized; empty when the file is clean.
+        One ``path:line: comment`` line per disallowed comment, or a single ``path: cannot read: reason`` or
+        ``path: cannot tokenize: reason`` line when the file cannot be read or tokenized; empty when the file is
+        clean.
     """
     try:
         disallowed_comments = collect_disallowed_comments(Path(file_path))
+    except OSError as error:
+        return [f"{file_path}: cannot read: {error.strerror or error}"]
     except (tokenize.TokenError, SyntaxError) as error:
         return [f"{file_path}: cannot tokenize: {error.args[0]}"]
 
