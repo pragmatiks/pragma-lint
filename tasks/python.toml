@@ -28,26 +28,26 @@ run = [
 ]
 
 ["check:test-files"]
-description = "Fail when a file under python/tests is not a conftest.py or a test_<module>.py under tests/unit or tests/integration mirroring a source module, or a test file defines a class"
+description = "Fail when a file under python/tests or python/scripts/tests is not a conftest.py or a test_<module>.py under its unit or integration layer mirroring a source module or script, a test file defines a class, or a script has no test file"
 extends = "bash"
 dir = "python"
-run = "python3 scripts/check_test_files.py"
+run = "python3 scripts/check_test_files.py ."
 
 ["python:lint"]
-description = "Run the bundled Pragmatiks lint rules over the Python source and tests; blocking findings fail"
+description = "Run the bundled Pragmatiks lint rules over the Python source, tests and scripts; blocking findings fail"
 extends = "bash"
 dir = "python"
 depends = ["python:vendor-rules", "python:install"]
-run = "uv run --all-extras python -c \"from pragmatiks_lint.cli import app; app()\" check src tests"
+run = "uv run --all-extras python -c \"from pragmatiks_lint.cli import app; app()\" check src tests scripts"
 
 ["python:test:unit"]
-description = "Run the Python unit tests (pure functions, no I/O) with the redundancy check and a 30 s run ceiling"
+description = "Run the Python unit tests under tests/unit and scripts/tests/unit (pure functions, no I/O) with the redundancy check and a 30 s run ceiling"
 dir = "python"
 depends = ["python:vendor-rules", "python:install"]
 file = "scripts/tasks/test_python_unit.sh"
 
 ["python:test:integration"]
-description = "Run the Python integration tests (hooks, semgrep runs and the pragma lint commands against tmp_path files, in-process) with the redundancy check and a 120 s run ceiling"
+description = "Run the Python integration tests under tests/integration and scripts/tests/integration (hooks, semgrep runs, the pragma lint commands and the repository scripts against tmp_path files, in-process) with the redundancy check and a 120 s run ceiling"
 dir = "python"
 depends = ["python:vendor-rules", "python:install"]
 file = "scripts/tasks/test_python_integration.sh"

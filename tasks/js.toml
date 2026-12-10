@@ -24,7 +24,7 @@ run = "pnpm check"
 ["check:js-test-files"]
 description = "Fail when a file under js/tests is not a <name>.test.ts in unit or integration mirroring js/src/<name>.ts"
 extends = "bash"
-run = "python3 scripts/tasks/check_js_test_files.py"
+run = "python3 python/scripts/check_js_test_files.py js"
 
 ["js:test:unit"]
 description = "Run the JS unit tests: in memory, 1 s per test, 30 s per run, redundancy checked"

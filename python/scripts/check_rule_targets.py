@@ -113,13 +113,33 @@ def load_rule_languages(rule_path: Path) -> list[tuple[str, str]]:
         One ``(rule id, language)`` pair per language of each rule, in file order.
 
     Raises:
-        RuleFileError: When the file cannot be read or parsed, has no ``rules`` list, or holds a rule without a
-            string ``id`` and a list of string ``languages``.
+        RuleFileError: When the file cannot be read as UTF-8 text, or its text is no rules document.
     """
     try:
-        document = yaml.safe_load(rule_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
-        raise RuleFileError(" ".join(str(error).split())) from error
+        text = rule_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise RuleFileError(format_error(error)) from error
+
+    return parse_rule_languages(text)
+
+
+def parse_rule_languages(text: str) -> list[tuple[str, str]]:
+    """Parse every rule id of a rule YAML document paired with each of its languages.
+
+    Args:
+        text: The rule YAML file's content.
+
+    Returns:
+        One ``(rule id, language)`` pair per language of each rule, in document order.
+
+    Raises:
+        RuleFileError: When the text is not YAML, has no ``rules`` list, or holds a rule without a string ``id``
+            and a list of string ``languages``.
+    """
+    try:
+        document = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        raise RuleFileError(format_error(error)) from error
 
     rules = document.get("rules") if isinstance(document, dict) else None
     if not isinstance(rules, list):
@@ -139,6 +159,18 @@ def load_rule_languages(rule_path: Path) -> list[tuple[str, str]]:
     return pairs
 
 
+def format_error(error: Exception) -> str:
+    """Format an error's message on one line, its whitespace runs collapsed to single spaces.
+
+    Args:
+        error: The error raised while reading or parsing a rule file.
+
+    Returns:
+        The one-line message.
+    """
+    return " ".join(str(error).split())
+
+
 def check_target(target_path: Path, rule_ids: list[str]) -> list[str]:
     """Check that a target exists and scores every rule id it serves both ways.
 
@@ -153,7 +185,21 @@ def check_target(target_path: Path, rule_ids: list[str]) -> list[str]:
     if not target_path.is_file():
         return [f"{target_path.stem}.yml: {', '.join(rule_ids)} needs {target_path.name}"]
 
-    annotations = extract_annotations(target_path.read_text(encoding="utf-8"), COMMENT_MARKERS[target_path.suffix])
+    return find_missing_annotations(target_path, target_path.read_text(encoding="utf-8"), rule_ids)
+
+
+def find_missing_annotations(target_path: Path, text: str, rule_ids: list[str]) -> list[str]:
+    """Find the scored annotations a target's text lacks.
+
+    Args:
+        target_path: Path of the target file, whose suffix is one of ``COMMENT_MARKERS``; never read.
+        text: The target file's content.
+        rule_ids: The rule ids whose languages need this target, sorted.
+
+    Returns:
+        One line per rule id and annotation kind the text lacks; empty when it scores every rule id both ways.
+    """
+    annotations = extract_annotations(text, COMMENT_MARKERS[target_path.suffix])
     return [
         f"{target_path.name}: {rule_id} has no {kind}: annotation"
         for rule_id in rule_ids
