@@ -8,13 +8,13 @@ What each test run covers, how the semgrep rules are tested, and what CI runs.
 |---------|--------|
 | `mise run test` (alias of `mise run all:test`) | `rules:test`, `python:test:unit`, `python:test:integration`, `js:test:unit` and `js:test:integration` |
 | `mise run rules:test` | `semgrep --test --strict` over the annotated targets in `rules/` |
-| `mise run python:test:unit` | pytest over `python/tests/unit/`: the pure functions of `pragmatiks_lint`, under a 30 s ceiling |
-| `mise run python:test:integration` | pytest over `python/tests/integration/`: the hook modules, semgrep runs and the `pragma lint` commands on files under `tmp_path`, in-process, under a 120 s ceiling |
+| `mise run python:test:unit` | pytest over `python/tests/unit/` and `python/scripts/tests/unit/`: the pure functions of `pragmatiks_lint` and the repository scripts, under a 30 s ceiling |
+| `mise run python:test:integration` | pytest over `python/tests/integration/` and `python/scripts/tests/integration/`: the hook modules, semgrep runs, the `pragma lint` commands and the repository scripts on files under `tmp_path`, in-process, under a 120 s ceiling |
 | `mise run js:test:unit` | Vitest over `js/tests/unit/`: the ESLint configs and rules, in memory |
 | `mise run js:test:integration` | Vitest over `js/tests/integration/`: ESLint, the configs and Tailwind over files on disk |
 | `mise run check:rule-targets` | Every rule has the annotated targets `semgrep --test` needs; part of `mise run check` |
-| `mise run check:test-files` | The Python test layout below; part of `mise run check` |
-| `mise run python:lint` | The bundled Pragmatiks rules over `python/src` and `python/tests`; part of `mise run check` |
+| `mise run check:test-files` | The Python test layout below, for the package and the scripts; part of `mise run check` |
+| `mise run python:lint` | The bundled Pragmatiks rules over `python/src`, `python/tests` and `python/scripts`; part of `mise run check` |
 
 ## Rule tests
 
@@ -45,18 +45,21 @@ A rule change edits its targets in the same commit: a new match needs a `ruleid:
 
 ## Python tests
 
-`python/` carries a unit and an integration test layer under the guardrails of pragma-sdk and the hub: no test doubles, one test file per source module, a redundancy check and a run ceiling per layer. Neither layer needs Docker or any service.
+`python/` carries a unit and an integration test layer under the guardrails of pragma-sdk and the hub: no test doubles, one test file per source module and per script, a redundancy check and a run ceiling per layer. Each layer has two roots: `tests/<layer>` for the `pragmatiks_lint` package and `scripts/tests/<layer>` for the repository scripts under `python/scripts/`. Neither layer needs Docker or any service.
 
 ### Layers
 
 - `tests/unit` covers pure functions: rule id parsing, finding severity, semgrep command and output parsing, comment and `uv pip` detection, the dependency declarations of a manifest and their verdicts. Its tests are `small`: filesystem, subprocesses and sleeping fail them, and so does a test over 1 s.
 - `tests/integration` covers the package's I/O on files under `tmp_path`, in-process: the `comments`, `sources` and `uv_pip` hooks, semgrep runs over a tree with a `.semgrepignore` and the bundled rules' `paths:` filters, and the `pragma lint` commands through Typer's `CliRunner`. Its tests are `medium`.
-- The root `python/conftest.py` marks every test under `tests/unit` `small` and every one under `tests/integration` `medium` at collection, and pytest-test-categories enforces the limits in strict mode. A test anywhere else stops the run.
+- `scripts/tests/unit` covers the scripts' pure functions, such as rule file parsing, annotation scoring and test path derivation, and their usage errors. `scripts/tests/integration` runs each script's `main` in-process over a tree it writes under `tmp_path`, never through a `python` subprocess. A script takes the directory it checks as an argument, so no test changes the working directory.
+- The root `python/conftest.py` marks every test under `tests/unit` or `scripts/tests/unit` `small` and every one under `tests/integration` or `scripts/tests/integration` `medium` at collection, and pytest-test-categories enforces the limits in strict mode. A test anywhere else stops the run.
 - The integration layer runs the real semgrep the `check` extra installs; a missing semgrep is reached by running `pragma lint check` with `PATH` pointing nowhere.
 
 ### Layout
 
-- One test file per source module: `tests/<layer>/test_<name>.py` tests `src/pragmatiks_lint/<name>.py`. A layer holds only `conftest.py` and such test files, with no `__init__.py`. `mise run check:test-files` (`python/scripts/check_test_files.py`) fails otherwise.
+- One test file per source module: `tests/<layer>/test_<name>.py` tests `src/pragmatiks_lint/<name>.py`.
+- One test file per script: `scripts/tests/<layer>/<sub>/test_<name>.py` tests `scripts/<sub>/<name>.py`, and every script has a test file in at least one layer. pytest puts `python/scripts` on `sys.path` (`pythonpath`), so a script test imports its script by bare name (`from check_rule_targets import main`). One mypy run covers the package, its tests and `scripts`, with `scripts` on its import path (`mypy_path`).
+- A layer holds only `conftest.py` and such test files, with no `__init__.py`, and a test file defines no class. `mise run check:test-files` (`python/scripts/check_test_files.py`) fails otherwise, and fails a script without a test file.
 - Tests are module-level functions with a one-line docstring, no comments, and no `_and_` or `_or_` in their name. Imports sit at module level (ruff `PLC0415`).
 - A test checks a table: one dictionary maps each input to its expected result, and the test asserts that the results of every input equal the table, so one test covers many cases and the redundancy check stays meaningful.
 
@@ -67,11 +70,11 @@ A rule change edits its targets in the same commit: a new match needs a `ruleid:
 
 ### Redundancy
 
-A test that covers nothing new fails its layer. Each layer runs under branch coverage of `pragmatiks_lint` with one coverage context per test, into its own `python/.coverage.<layer>` file; once pytest passes, `python/scripts/check_test_redundancy.py` (a byte-identical copy of pragma-sdk's and the hub's) compares the tests by the arcs their run phase covers. A test is flagged when every arc it covers is still covered by another kept test. Unit and integration tests are judged apart. Work done only in a subprocess, such as semgrep's own scan, records no arc.
+A test that covers nothing new fails its layer. Each layer runs under branch coverage of `pragmatiks_lint` and `python/scripts`, `scripts/tests` excluded, with one coverage context per test, into its own `python/.coverage.<layer>` file; once pytest passes, `python/scripts/check_test_redundancy.py` (a byte-identical copy of pragma-sdk's and the hub's) compares the tests by the arcs their run phase covers. A test is flagged when every arc it covers is still covered by another kept test. Unit and integration tests are judged apart. Work done only in a subprocess, such as semgrep's own scan, records no arc.
 
 ### Ceilings
 
-`scripts/tasks/run_test_layer.sh` runs a layer; the unit run fails past 30 s of wall clock and the integration run past 120 s (`--run-ceiling-seconds`, required, enforced by `python/conftest.py`).
+`scripts/tasks/run_test_layer.sh` runs a layer over both of its roots that exist; the unit run fails past 30 s of wall clock and the integration run past 120 s (`--run-ceiling-seconds`, required, enforced by `python/conftest.py`).
 
 ## JavaScript tests
 
@@ -91,7 +94,7 @@ Vitest runs `js/tests/` as two layers, each in a run of its own:
 
 ### Layout
 
-`js/tests/<unit|integration>/<path>/<name>.test.ts` tests `js/src/<path>/<name>.ts`. Nothing else sits under `js/tests/`: no shared helpers and no fixture files. A test builds its fixtures inline; an integration test writes them into a temporary directory and removes it in `afterAll`. `check:js-test-files` (`scripts/tasks/check_js_test_files.py`, part of `js:check`) fails on any file under `js/tests/`, hidden files aside, that breaks this layout or names a source module that does not exist.
+`js/tests/<unit|integration>/<path>/<name>.test.ts` tests `js/src/<path>/<name>.ts`. Nothing else sits under `js/tests/`: no shared helpers and no fixture files. A test builds its fixtures inline; an integration test writes them into a temporary directory and removes it in `afterAll`. `check:js-test-files` (`python/scripts/check_js_test_files.py js`, part of `js:check`) fails on any file under `js/tests/`, hidden files aside, that breaks this layout or names a source module that does not exist.
 
 ### No mocks
 

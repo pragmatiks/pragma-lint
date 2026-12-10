@@ -12,6 +12,7 @@ Delivery: the `pragma-kit:delivery` skill. Engineering rules: the `pragma-kit:en
 - **Scoped commits.** `feat(python)`, `feat(js)` and `feat(rules)` (and `fix`) pick which package bumps; publish workflows are path-filtered (`docs/releasing.md`).
 - **Publish only with explicit authorization.** Run `cz bump` only inside `python/` or `js/`, since `--config` from the root silently skips `[project].version`. A wedged publish is fixed forward to the next patch; moving a pushed tag needs supervisor authorization (`docs/releasing.md`).
 - **No test doubles.** ruff `TID251` and the bundled `pra-no-test-double-fixture` rule fail any mock or `monkeypatch`; unit tests are pure (`small`), integration tests use `tmp_path` and the real semgrep (`docs/testing.md`).
+- **Script tests.** Every `python/scripts/<name>.py` has a `python/scripts/tests/<unit|integration>/test_<name>.py` that imports it by bare name and calls it in-process; `check:test-files` fails a script without one (`docs/testing.md`).
 - **Rule targets.** A rule change edits its annotated target `rules/<rule>.py`/`.js`/`.ts` in the same commit; `semgrep --test` fails on any unannotated finding (`docs/testing.md`).
 - **Principle changes** start in the pragma-kit engineering-principles skill, then update and publish the matching rules here, then bump consumers (`docs/development.md`).
 - **Secrets.** Never commit secrets, token-bearing `.npmrc` or `.pypirc`, MCP auth files or local credentials; publishing uses OIDC trusted publishers.

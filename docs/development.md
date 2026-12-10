@@ -15,9 +15,9 @@ Use mise tasks (`mise tasks` lists them all):
 | `mise run check:mise-pins` | Fail when a `jdx/mise-action` step's `version:` or `sha256:` differs from `min_version` and its runner's mise binary checksum |
 | `mise run check:toolchain-scripts` | Fail when a shared toolchain script under `scripts/tasks/` or the git hook `scripts/git_hooks/hook.sh` differs from the public repositories' copies (same-named branch, else `main`) |
 | `mise run python:install` | Install Python dependencies |
-| `mise run python:check` | Ruff and mypy, the test layout (`check:test-files`) and the bundled rules over `src` and `tests` (`python:lint`) |
-| `mise run python:test:unit` | The Python unit tests: pure functions, under a 30 s ceiling and the redundancy check |
-| `mise run python:test:integration` | The Python integration tests: the hooks, semgrep runs and the `pragma lint` commands on `tmp_path` files, under a 120 s ceiling and the redundancy check |
+| `mise run python:check` | Ruff, one mypy run over the package, its tests and `scripts`, the test layout (`check:test-files`) and the bundled rules over `src`, `tests` and `scripts` (`python:lint`) |
+| `mise run python:test:unit` | The Python unit tests of the package and the scripts: pure functions, under a 30 s ceiling and the redundancy check |
+| `mise run python:test:integration` | The Python integration tests of the package and the scripts: the hooks, semgrep runs, the `pragma lint` commands and the scripts on `tmp_path` files, under a 120 s ceiling and the redundancy check |
 | `mise run python:build` | Build wheel and sdist |
 | `mise run python:check-base` | Prove the wheel's base install has no semgrep, typer or rich and runs every hook module |
 | `mise run js:install` | Install JS dependencies |
